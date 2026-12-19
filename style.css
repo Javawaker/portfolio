@@ -302,7 +302,7 @@ html:has(#viewer[open]){scrollbar-gutter:auto}
  .thumbs.torus button{flex-basis:calc((100% - 25px)/6);min-height:40px}
 }
 
-/* Скульптура и рассеянная тень. В покое меняются только слои композитора. */
+/* Легкое парение и тень. За вращение и пластины отвечает WebGL. */
 .visual{isolation:isolate}
 .visual::before{
  content:"";position:absolute;pointer-events:none;z-index:-1;
@@ -318,16 +318,16 @@ html:has(#viewer[open]){scrollbar-gutter:auto}
 .object.interactive canvas{display:block}
 .object.dragging{cursor:grabbing}
 @keyframes knot-hover{
- from{transform:translateY(-1.6%) rotate(-1.4deg)}
- to{transform:translateY(.9%) rotate(1.3deg)}
+ from{transform:translateY(-.78%)}
+ to{transform:translateY(.34%)}
 }
 @keyframes knot-shade{
- from{transform:scaleX(1.06) scaleY(1.13);opacity:.64}
- to{transform:scaleX(.93) scaleY(.86);opacity:.92}
+ from{transform:scaleX(1.03) scaleY(1.07);opacity:.69}
+ to{transform:scaleX(.97) scaleY(.93);opacity:.88}
 }
 @media (prefers-reduced-motion:no-preference){
- .object canvas,.object img{animation:knot-hover 3.65s ease-in-out infinite alternate}
- .visual::before{animation:knot-shade 3.65s ease-in-out infinite alternate}
+ .object canvas,.object img{animation:knot-hover 5.2s ease-in-out infinite alternate}
+ .visual::before{animation:knot-shade 5.2s ease-in-out infinite alternate}
  .object.interactive img{animation:none}
  .still .object canvas,.still .object img,.still::before{animation-play-state:paused}
 }

@@ -6,8 +6,8 @@ window.createTorusView = function createTorusView(dialog, gallery){
  tabs.setAttribute('role','group');
  tabs.setAttribute('aria-label','Вид проекта');
  gallery.id='landscapes';
- tabs.innerHTML='<button aria-controls="landscapes" aria-pressed="true">Галерея · '+gallery.querySelectorAll('.thumbs button').length+'</button>'+
-   '<button aria-controls="torus-lab" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#cube"/></svg>3D-модель</button>';
+ tabs.innerHTML='<button aria-controls="torus-lab" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#cube"/></svg>3D-модель</button>'+
+   '<button aria-controls="landscapes" aria-pressed="false">Галерея · '+gallery.querySelectorAll('.thumbs button').length+'</button>';
  lab.className='torus-lab';lab.id='torus-lab';lab.hidden=true;
  lab.innerHTML=`
  <div class="torus-panel">
@@ -33,7 +33,7 @@ window.createTorusView = function createTorusView(dialog, gallery){
  </div>
  <p class="note">На схеме самолет летит на постоянной высоте. <strong>Оранжевая стрелка</strong> показывает, куда направлена сила тяжести. Выберите полет поперек трубы и проследите, как меняется направление «вниз» за полкруга.</p>`;
  gallery.before(tabs);gallery.after(lab);
- const [photos,model]=tabs.children,find=s=>lab.querySelector(s);
+ const [model,photos]=tabs.children,find=s=>lab.querySelector(s);
  const canvas=find('canvas'), screen=canvas.getContext('2d');
  if(!screen){tabs.remove();lab.remove();return}
  const surface=document.createElement('canvas'),ctx=surface.getContext('2d');
@@ -239,12 +239,13 @@ window.createTorusView = function createTorusView(dialog, gallery){
     (playing?'<path stroke-width="4" d="M7 4v16M17 4v16"/>':'<use href="#play"/>')+'</svg><span>'+label+'</span>';
   if(!cycle&&visible)cycle=requestAnimationFrame(tick);
  }
- function switchMode(value){
+ function switchMode(value,initial=false){
   if(visible===value)return;
   visible=value;lab.hidden=!visible;gallery.hidden=visible;
   photos.setAttribute('aria-pressed',String(!visible));model.setAttribute('aria-pressed',String(visible));
   if(visible){resize();setPlaying(!prefersStill.matches)}
   else{setPlaying(false);cancelAnimationFrame(cycle);cycle=0}
+  if(initial)return;
   const top=tabs.getBoundingClientRect().top,bar=dialog.querySelector('.bar').getBoundingClientRect().bottom+12;
   if(top<bar||top+tabs.clientHeight+(visible?lab:gallery).offsetHeight>dialog.getBoundingClientRect().bottom)
    dialog.scrollTop+=top-bar;
@@ -282,7 +283,7 @@ window.createTorusView = function createTorusView(dialog, gallery){
  const onScreen=new IntersectionObserver(([entry])=>{intersect=entry.isIntersecting;if(intersect)wake()});
  onScreen.observe(canvas);
  document.addEventListener('visibilitychange',wake);
- sync();setPlaying(false);
+ sync();switchMode(true,true);
  return {visible:()=>visible,dispose(){
   disposed=true;cancelAnimationFrame(cycle);observer.disconnect();onScreen.disconnect();
   document.removeEventListener('visibilitychange',wake);

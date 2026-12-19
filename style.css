@@ -197,8 +197,7 @@ article h3+p,article p+p{margin-top:14px}
 .torus-switch .ic{width:19px;height:19px}
 .torus-switch button[aria-pressed=true]{background:var(--dark);color:white;border-color:var(--dark)}
 .torus-switch button[aria-pressed=false]:hover{background:#e8ebe4}
-.torus-switch button:last-child[aria-pressed=false] .ic{color:#be451b}
-.torus-switch button:last-child[aria-pressed=false]{border-color:#c45931;color:#a33913}
+.torus-lab:not([hidden])+.lead{margin-top:24px}
 .torus .time{font-size:14px;display:flex;gap:6px;align-items:center}
 .torus .time .ic{width:18px}
 .torus-panel{border-radius:13px;background:#102732;color:#f5f6ee;overflow:hidden;font-variant-numeric:tabular-nums}

@@ -448,10 +448,10 @@ function show(i){
  ${p.note?'<p class="note">'+p.note+'</p>':''}</figure>`;
  const narrative=p.parts.map(([title,...pars])=>'<section><h3>'+title+'</h3>'+pars.map(txt=>'<p>'+txt+'</p>').join('')+'</section>').join('');
  const demo=p.demo?`<aside><h3>${p.sideTitle}</h3><p>${p.side}</p><div role="region" aria-label="Пример обработки" class="demo" aria-live="polite"></div></aside>`:'';
- $('#case-text').innerHTML=`<h2 id="project-title">${p.name}</h2><div class="stack">${p.tech.join(' &nbsp;·&nbsp; ')}</div><p class="lead">${p.lead}</p>${figs}${narrative}${demo}
+ const lead='<p class="lead">'+p.lead+'</p>';
+ $('#case-text').innerHTML=`<h2 id="project-title">${p.name}</h2><div class="stack">${p.tech.join(' &nbsp;·&nbsp; ')}</div>${p.id==='torus'?figs+lead:lead+figs}${narrative}${demo}
  ${p.external?'<a class="action" href="'+p.external+'" target="_blank" rel="noopener">Перейти на сайт'+icon('out')+'</a>':''}
  <a class="next" href="#${next.id}"><span>Следующий проект</span>${next.name}${icon('right')}</a>`;
- if(p.id==='torus' && window.createTorusView)torusView=window.createTorusView(modal,$('article figure'));
  if(p.demo)startDemo();else{
   $('.thumbs').onclick=e=>{let b=e.target.closest('button');if(b){slide=Number(b.dataset.idx);gallery(true)}};
   if($('.prev')){$('.prev').onclick=()=>flip(-1);$('.forward').onclick=()=>flip(1)}
@@ -459,7 +459,10 @@ function show(i){
   $('.fig').addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});
   $('.fig').addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;if(e.target.tagName!=='VIDEO'&&Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)flip(dx<0?1:-1)},{passive:true});
  }
- if(!modal.open)modal.showModal();if(!p.demo)gallery();modal.scrollTop=0;$('.close').focus({preventScroll:true});
+ if(!modal.open)modal.showModal();
+ if(!p.demo)gallery();
+ if(p.id==='torus' && window.createTorusView)torusView=window.createTorusView(modal,$('article figure'));
+ modal.scrollTop=0;$('.close').focus({preventScroll:true});
 }
 function finish(){
  if(!modal.open)return;
@@ -475,10 +478,6 @@ modal.addEventListener('click',e=>{if(e.target===modal){const b=modal.getBoundin
 modal.addEventListener('keydown',e=>{if(!torusView?.visible()&&e.target.tagName!=='VIDEO'&&active?.gallery?.length>1&&['ArrowLeft','ArrowRight'].includes(e.key))flip(e.key==='ArrowRight'?1:-1)});
 $('.close').onclick=closeCase;
 window.addEventListener('popstate',route);route();
-if(torusView && new URLSearchParams(location.search).get('view')==='3d'){
- const open3D=()=>{if(active?.id==='torus')$('.torus-switch button:last-child')?.click()};
- if(document.fonts)document.fonts.ready.then(open3D);else open3D();
-}
 if(matchMedia('(pointer:fine) and (prefers-reduced-motion:no-preference)').matches){
  const area=$('.visual'),obj=$('.object');
  area.onpointermove=e=>{const b=area.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;obj.style.transform='perspective(900px) rotateY('+x*14+'deg) rotateX('+(-y*10)+'deg) rotateZ('+x*6+'deg) translate('+x*12+'px,'+y*12+'px)'};

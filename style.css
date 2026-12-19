@@ -190,4 +190,66 @@ article h3+p,article p+p{margin-top:14px}
 
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
+.torus-switch{display:flex;align-items:center;gap:7px;margin:22px 0 14px}
+.torus-switch+figure{margin-top:0}
+.torus-switch button,.path-switch button,.fly button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:8px;font-size:15px;font-weight:550;min-height:42px;padding:8px 16px}
+.torus-switch button{color:#25403e;border:1px solid #bec7be}
+.torus-switch .ic{width:19px;height:19px}
+.torus-switch button[aria-pressed=true]{background:var(--dark);color:white;border-color:var(--dark)}
+.torus-switch button[aria-pressed=false]:hover{background:#e8ebe4}
+.torus-switch button:last-child[aria-pressed=false] .ic{color:#be451b}
+.torus-switch button:last-child[aria-pressed=false]{border-color:#c45931;color:#a33913}
+.torus .time{font-size:14px;display:flex;gap:6px;align-items:center}
+.torus .time .ic{width:18px}
+.torus-panel{border-radius:13px;background:#102732;color:#f5f6ee;overflow:hidden;font-variant-numeric:tabular-nums}
+.torus-stage{position:relative;background:radial-gradient(ellipse at 50% 50%,#264a51 0,#132f3d 58%,#0a1d2b 97%)}
+.torus-stage canvas{display:block;width:100%;height:clamp(265px,41vw,407px);cursor:grab;touch-action:none;outline-offset:-3px}
+.torus-stage canvas:active{cursor:grabbing}
+.torus-panel :focus-visible{outline-color:#ffa575}
+.torus-panel .readout,.orbit-hint{position:absolute;pointer-events:none;left:20px;top:15px;color:#d7e5df;font-size:14px;letter-spacing:-.01em}
+.orbit-hint{top:unset;bottom:12px;left:auto;right:20px;opacity:.87;font-size:13px}
+.torus-panel .readout b{font-weight:550;color:white}
+.torus-panel .reset-view{position:absolute;top:8px;right:10px;display:grid;place-items:center;width:42px;height:42px;line-height:1;border-radius:50%;color:#e2eee8}
+.torus-panel .reset-view:hover{background:#ffffff1a}
+.flight-controls{padding:18px 22px 19px;border-top:1px solid #eefdf71f}
+.paths,.fly,.path-switch,.radius-pair,.radius-pair label span{display:flex;align-items:center}
+.paths,.radius-pair label span{justify-content:space-between}
+.path-switch{gap:4px;padding:3px;background:#071e28;border-radius:10px}
+.path-switch button{color:#dbe5e7;font-size:14px;padding:7px 13px;min-height:36px}
+.path-switch button[aria-pressed=true]{color:#17322e;background:#e6f4ec}
+.path-switch button[aria-pressed=false]:hover{background:#153845}
+.fly button{color:#ffb693;min-width:108px;padding:7px 12px;border:1px solid #da8661}
+.fly button:hover{background:#412f29}
+.fly .ic{width:16px;height:16px}
+.radius-pair{gap:36px;margin-top:18px}
+.radius-pair label{width:100%;min-width:0;font-size:15px;line-height:1.4;color:#e4efee}
+.radius-pair output{color:#ffbd94}
+.radius-pair input{display:block;margin:4px 0 0;width:100%;height:24px;cursor:pointer;background:none;accent-color:#f38e5a}
+.torus-lab .note{font-size:15px;line-height:1.46;margin-top:12px}
+.torus-lab .note strong{font-weight:600;color:#a63a16}
+@media(min-width:730px) and (max-height:820px){.torus-stage canvas{height:clamp(260px,43vh,367px)}}
+@media(max-width:600px){
+ .torus-switch{gap:6px;margin-top:18px}
+ .torus-switch button{flex:1;padding:6px 5px;line-height:1.2;font-size:14px}
+ .torus-stage canvas{height:clamp(208px,65vw,310px)}
+ .torus-panel .readout,.orbit-hint{font-size:12px}
+ .torus-panel .readout{left:12px;top:10px}
+ .orbit-hint{bottom:8px;right:12px}
+ .torus-panel .reset-view{top:0;right:2px;width:38px;height:38px}
+ .flight-controls{padding:13px 12px 10px}
+ .paths{gap:6px}
+ .path-switch{flex:1;gap:3px;padding:3px}
+ .path-switch button{flex:1;font-size:13px;line-height:1.15;min-height:40px;padding:3px 4px}
+ .fly button{min-width:0;width:44px;min-height:44px;padding:6px}
+ .fly span{display:none}
+ .radius-pair{gap:7px;display:grid;grid-template-columns:1fr;margin-top:12px}
+ .radius-pair label{font-size:14px}
+ .radius-pair input{margin-top:1px;height:26px}
+ .torus-lab .note{font-size:14px}
+}
+@media(max-width:365px){.torus-switch button{font-size:13px;gap:5px}.path-switch button{font-size:12px}}
 
+@media(max-width:600px){
+ .thumbs.torus{gap:5px;padding-inline:4px}
+ .thumbs.torus button{flex-basis:calc((100% - 25px)/6);min-height:40px}
+}

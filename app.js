@@ -97,7 +97,7 @@ const projects=[
   {
     "id": "torus",
     "name": "Torus World",
-    "type": "Инструмент для Blender",
+    "type": "Геометрия и физика",
     "status": "В разработке",
     "groups": [
       "3D",
@@ -110,8 +110,8 @@ const projects=[
       "WebGL",
       "JavaScript"
     ],
-    "desc": "Переношу плоскую карту на внутреннюю поверхность тора. Противоположные края карты сходятся, и ландшафт замыкается в двух направлениях.",
-    "lead": "Torus World – инструмент для создания замкнутых трехмерных миров в Blender. Представьте карту, у которой соединены левый и правый края, а затем верхний и нижний. Ландшафт оказывается на внутренней стороне кольцевой трубы. Если смотреть вдаль, землю видно и под ногами, и над головой.",
+    "desc": "Город на внутренней поверхности тора. В MudNFrost я связал геометрию мира с движением транспорта, направлением силы тяжести и отрисовкой неба.",
+    "lead": "В Torus World я свернул плоскую карту в трубу и замкнул ее в кольцо. Если лететь по окружности внутри трубы, через полкруга аэродром окажется прямо над кабиной. Еще через полкруга самолет вернется к точке старта.",
     "gallery": [
       [
         "torfilm-f0017",
@@ -126,24 +126,41 @@ const projects=[
         "Фрагмент в разрезе. Горы выступают внутрь трубы."
       ],
       [
+        "torus-city",
+        "Город в MudNFrost. По изгибу улиц видно, как от квартала к кварталу меняется направление «вверх»."
+      ],
+      [
         "interior",
-        "Вид изнутри. Вдали видно, как ландшафт изгибается вместе с кольцом."
+        "Вид из города. За высотками виден противоположный берег, а над облаками – другая часть карты."
+      ],
+      [
+        "torus-flight",
+        "Полет вдоль трубы. Самолет держит крылья параллельно местному горизонту."
       ]
     ],
-    "note": "Виды одного ландшафта в Blender до и после переноса на тор.",
+    "note": "Первые три кадра показывают модель рельефа в Blender. Остальные сняты в MudNFrost на тестовой карте из GTA: San Andreas (Rockstar Games).",
     "parts": [
       [
-        "Перенос плоской карты",
-        "Я написал на Python модуль, который переводит координаты карты в два угла. Один задает положение вдоль кольца, другой – вокруг сечения трубы. Высота определяет, насколько вершина рельефа выступает внутрь. Чтобы на стыках не появлялись уступы, высоты на противоположных краях исходной карты должны совпадать."
+        "Карта без края",
+        "В модуле для Blender я перевожу координаты плоской карты в два угла. Первый задает положение вдоль кольца, второй – по окружности трубы. Так маршрут замыкается в обоих направлениях. Чтобы на стыках не появлялись ступени, высоты рельефа на противоположных краях должны совпадать.",
+        "В MudNFrost у транспорта есть две пары координат. Одни указывают на участок карты, другие непрерывно меняются по ходу движения. Когда машина или самолет пересекает стык, координаты на карте возвращаются к началу, а в расчете движения скачка нет."
       ],
       [
-        "Перенос городской застройки",
-        "На иллюстрациях выше виден только рельеф. Чтобы проверить, как инструмент справится со зданиями, я взял другую карту – с городской застройкой. При переносе по вершинам стены и перекрытия изгибались вместе с землей.",
-        "Я добавил режим, в котором на поверхность тора переношу только опорную точку здания, а саму модель поворачиваю целиком по касательной к поверхности. Так дом сохраняет форму и размеры. На крутом изгибе один край фундамента может уйти в землю, а другой – повиснуть над ней. В таких местах положение здания пока приходится уточнять вручную."
+        "Как разместить город на изгибе",
+        "На второй карте я проверял, как перенести целые кварталы. Дороги должны повторять изгиб земли. Но если точно так же перенести каждую вершину здания, у него изогнутся стены и перекрытия.",
+        "Для таких объектов я добавил в Blender отдельный режим. Переношу только опорную точку дома, затем поворачиваю здание целиком по местной вертикали. Форма и размеры сохраняются. На крутом изгибе иногда приходится вручную подгонять фундамент к рельефу."
       ],
       [
-        "Проверка результата",
-        "В Blender результат появляется в отдельной коллекции, поэтому исходная сцена остается доступной для правок. Для просмотра мира с уровня земли я также собрал браузерную модель на WebGL."
+        "Местная гравитация",
+        "Для каждой машины я нахожу ближайшую точку на оси трубы. Сила тяжести направлена от этой оси к стенке. Поэтому две машины на противоположных сторонах трубы стоят колесами на земле, а их крыши обращены друг к другу."
+      ],
+      [
+        "Полет вдоль горизонта",
+        "При полете по прямой земля начнет подниматься навстречу самолету. Чтобы пилоту не приходилось постоянно компенсировать изгиб мира, я связал ориентацию корпуса и вектор скорости с местным горизонтом. Пилот по-прежнему управляет набором высоты, снижением и креном."
+      ],
+      [
+        "Облака над городом",
+        "Над городом видны облака, а за ними – противоположный берег со своими облаками. Я разместил их на одной поверхности, которая повторяет изгиб трубы. Перед отрисовкой сортирую полупрозрачные участки от дальних к ближним, чтобы они правильно перекрывали друг друга при поворотах камеры."
       ]
     ]
   },
@@ -315,7 +332,7 @@ const projects=[
   }
 ];
 const filters=['Все','Игры','Веб','3D','Автоматизация'];
-const imgUrl=name=>assets+name+'.webp?v=2';
+const imgUrl=name=>assets+name+'.webp?v='+(name==='interior'?6:2);
 function diagram(){
  return `<svg class="architecture" role="img" aria-label="Сайт и Telegram-бот связаны с сервером, который работает с базой данных и внешними сервисами через API." viewBox="0 0 640 390" xmlns="http://www.w3.org/2000/svg">
  <g stroke="#c7ddd5" stroke-width="1.8" fill="none">
@@ -334,7 +351,7 @@ function diagram(){
  <text x="320" y="306" font-size="25">Сервер</text><text x="320" y="333" fill="#c6d6cb" font-size="18">Логика заказов</text></g></svg>`
 }
 function cards(f='Все'){
- $('#projects-grid').innerHTML=projects.filter(p=>f==='Все'||p.groups.includes(f)).map(p=>`<a class="card ${p.id}" href="#${p.id}"><div class="cover">${p.cover?'<img loading="lazy" src="'+imgUrl(p.cover)+'" alt="">':diagram()}${p.video?'<span class="time">'+icon('play')+'0:12</span>':''}</div>
+ $('#projects-grid').innerHTML=projects.filter(p=>f==='Все'||p.groups.includes(f)).map(p=>`<a class="card ${p.id}" href="#${p.id}"><div class="cover">${p.cover?'<img loading="lazy" src="'+imgUrl(p.cover)+'" alt="">':diagram()}${p.id==='torus'?'<span class="time">'+icon('cube')+'3D-модель</span>':''}${p.video?'<span class="time">'+icon('play')+'0:12</span>':''}</div>
  <div class="meta"><span>${p.type}</span><span class="status ${p.status===underway?'working':''}">${p.status}</span></div>
  <h3>${p.name}${icon('out')}</h3><p>${p.desc}</p></a>`).join('');
 }
@@ -417,7 +434,9 @@ function gallery(navigate=false){
  }
 }
 function flip(d){slide=(slide+d+active.gallery.length)%active.gallery.length;gallery(true)}
+let torusView;
 function show(i){
+ torusView?.dispose();torusView=null;
  if(!modal.open){opener=document.activeElement;priorScroll=window.scrollY}
  const p=projects[i],next=projects[(i+1)%projects.length];active=p;slide=0;
  $('#case-number').innerHTML=p.type+'<span class="status '+(p.status===underway?'working':'')+'">'+p.status+'</span>';
@@ -432,6 +451,7 @@ function show(i){
  $('#case-text').innerHTML=`<h2 id="project-title">${p.name}</h2><div class="stack">${p.tech.join(' &nbsp;·&nbsp; ')}</div><p class="lead">${p.lead}</p>${figs}${narrative}${demo}
  ${p.external?'<a class="action" href="'+p.external+'" target="_blank" rel="noopener">Перейти на сайт'+icon('out')+'</a>':''}
  <a class="next" href="#${next.id}"><span>Следующий проект</span>${next.name}${icon('right')}</a>`;
+ if(p.id==='torus' && window.createTorusView)torusView=window.createTorusView(modal,$('article figure'));
  if(p.demo)startDemo();else{
   $('.thumbs').onclick=e=>{let b=e.target.closest('button');if(b){slide=Number(b.dataset.idx);gallery(true)}};
   if($('.prev')){$('.prev').onclick=()=>flip(-1);$('.forward').onclick=()=>flip(1)}
@@ -443,6 +463,7 @@ function show(i){
 }
 function finish(){
  if(!modal.open)return;
+ torusView?.dispose();torusView=null;
  modal.close();$('#case-text').replaceChildren();active=null;
  if(opener?.isConnected)opener.focus({preventScroll:true});window.scrollTo({top:priorScroll,behavior:'instant'})
 }
@@ -451,9 +472,13 @@ function route(){let i=projects.findIndex(p=>'#'+p.id===location.hash);if(i>=0)s
 document.addEventListener('click',e=>{let a=e.target.closest('.card,.next');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();if(!modal.open)history.pushState({caseLink:true},'',a.hash);else history.replaceState(history.state,'',a.hash);route()});
 modal.addEventListener('cancel',e=>{e.preventDefault();closeCase()});
 modal.addEventListener('click',e=>{if(e.target===modal){const b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeCase()}});
-modal.addEventListener('keydown',e=>{if(e.target.tagName!=='VIDEO'&&active?.gallery?.length>1&&['ArrowLeft','ArrowRight'].includes(e.key))flip(e.key==='ArrowRight'?1:-1)});
+modal.addEventListener('keydown',e=>{if(!torusView?.visible()&&e.target.tagName!=='VIDEO'&&active?.gallery?.length>1&&['ArrowLeft','ArrowRight'].includes(e.key))flip(e.key==='ArrowRight'?1:-1)});
 $('.close').onclick=closeCase;
 window.addEventListener('popstate',route);route();
+if(torusView && new URLSearchParams(location.search).get('view')==='3d'){
+ const open3D=()=>{if(active?.id==='torus')$('.torus-switch button:last-child')?.click()};
+ if(document.fonts)document.fonts.ready.then(open3D);else open3D();
+}
 if(matchMedia('(pointer:fine) and (prefers-reduced-motion:no-preference)').matches){
  const area=$('.visual'),obj=$('.object');
  area.onpointermove=e=>{const b=area.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;obj.style.transform='perspective(900px) rotateY('+x*14+'deg) rotateX('+(-y*10)+'deg) rotateZ('+x*6+'deg) translate('+x*12+'px,'+y*12+'px)'};

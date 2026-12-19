@@ -29,8 +29,8 @@ const projects=[
       "База данных",
       "Telegram-бот"
     ],
-    "desc": "Внутренний сервис для отдела, который работает с заказами и исполнителями. Разработал сайт и Telegram-бота, автоматизировал размещение заказов через API.",
-    "lead": "В нашем отделе мы размещаем заказы у исполнителей и следим за сроками и качеством выполнения. Я начинал единственным специалистом и сам вел каждый заказ. Позже разработал и внедрил систему, которая автоматизировала значительную часть этой работы.",
+    "desc": "Внутренняя система для работы с заказами на продвижение в соцсетях. Разработал веб-интерфейс и Telegram-бота, автоматизировал размещение заказов через API.",
+    "lead": "В нашем отделе мы передаем исполнителям заказы на подписки и комментарии в социальных сетях, следим за сроками и качеством выполнения. Я начинал единственным специалистом и сам вел каждый заказ. Позже разработал и внедрил систему, которая автоматизировала значительную часть этой работы.",
     "parts": [
       [
         "От заявки до исполнителя",
@@ -347,21 +347,33 @@ $('#filter').innerHTML=filters.map((n,i)=>'<button aria-pressed="'+(i===0)+'">'+
 $('#filter').onclick=e=>{if(e.target.tagName!=='BUTTON')return;for(let b of $('#filter').children)b.setAttribute('aria-pressed',String(b===e.target));cards(e.target.textContent)};
 cards();
 $('#repo-list').innerHTML=archive.map(([name,group,slug])=>'<a href="'+gh+slug+'" target="_blank" rel="noopener">'+name+'<small>'+group+'</small>'+icon('out')+'</a>').join('');
-// Изолированный учебный пример. Все записи вымышлены и существуют только в этой вкладке.
+// Изолированный пример для портфолио. Все данные и правила сверки вымышлены.
 const incoming = [
- {source:'Склад', text:'Заказ № 7214 передан курьеру'},
- {source:'Курьер', text:'Посылку 7215 вручил получателю'},
- {source:'Курьер', text:'Заказ № 7216, доставлено'},
- {source:'Склад', text:'Заказ № 7299 передан курьеру'}
+ {source:'Комментарии к посту',text:'S-101 · опубликовано 8 из 12'},
+ {source:'Подписки на канал',text:'S-102 · подтверждено 30/30'},
+ {source:'Комментарии к видео',text:'S-103 · размещено 5 из 10'},
+ {source:'Подписки на сообщество',text:'S-104 · подтверждено 20/20'}
 ];
-const initialOrders = new Map([['7214','На складе'],['7215','В пути'],['7216','Доставлен']]);
-const deliveryRules = [[/передан курьеру/i,'В пути'],[/вручил получателю|доставлено/i,'Доставлен']];
+const initialOrders = [
+ ['S-101',{plan:12,status:'Принят'}],
+ ['S-102',{plan:30,status:'В работе'}],
+ ['S-103',{plan:10,status:'В работе'}],
+ ['S-104',{plan:25,status:'В работе'}]
+];
 function compareOrders(records,orders){
  return records.map(({source,text})=>{
-  const id=text.match(/\d+/)?.[0],before=orders.get(id);
-  const target=deliveryRules.find(([rule])=>rule.test(text))?.[1];
-  const result=!before||!target?'review':before===target?'match':'change';
-  return {source,text,id,before,target,result};
+  const id=text.match(/S-\d+/)?.[0];
+  const order=orders.get(id);
+  const counts=text.match(/(\d+)\s*(?:из|\/)\s*(\d+)/i);
+  const done=Number(counts?.[1]),total=Number(counts?.[2]);
+  const before=order?.status,plan=order?.plan;
+  let issue='';
+  if(!order)issue='Нет такого заказа';
+  else if(!counts||total<1||done>total)issue='Проверить отчет';
+  else if(total!==plan)issue='Объем не совпал';
+  const target=issue?null:done===total?'Выполнен':done===0?'Принят':'В работе';
+  const result=issue?'review':before===target?'match':'change';
+  return {source,text,id,before,plan,target,result,issue};
  });
 }
 function startDemo(){
@@ -369,22 +381,26 @@ function startDemo(){
  const comparison=compareOrders(incoming,orders);
  const changes=comparison.filter(line=>line.result==='change');
  const render=(applied=false)=>{
-  const details=comparison.map(({source,text,id,before,target,result})=>{
-   const note=result==='review'?'Номер не найден':result==='match'?'Уже совпадает':applied?'Обновлен':'К обновлению';
+  const details=comparison.map(({source,text,id,before,plan,target,result,issue})=>{
+   const note=issue||(result==='match'?'Уже совпадает':applied?'Обновлен':'К обновлению');
+   const shown=applied?orders.get(id)?.status:target;
    return '<tr class="'+result+'"><td><small>'+source+'</small>'+text+'</td>'+
-    '<td><small>'+(applied?'До сверки':'В базе')+'</small>'+(before||'Нет заказа')+'</td>'+
-    '<td><small>'+(applied?'После сверки':'Новый статус')+'</small><strong>'+
-    (result==='review'?'На проверку':applied?orders.get(id):target)+'</strong><span>'+note+'</span></td></tr>';
+    '<td><small>'+(applied?'До сверки':'В базе')+'</small>'+(before||'Нет заказа')+(plan?'<span>Заказано '+plan+'</span>':'')+'</td>'+
+    '<td><small>'+(applied?'После сверки':'Результат сверки')+'</small><strong>'+
+    (shown||'На проверку')+'</strong><span>'+note+'</span></td></tr>';
   }).join('');
-  root.innerHTML='<div class="demo-label">Пример для вымышленной службы доставки</div>'+
-   '<p>Склад и курьеры прислали отчет в свободной форме. Программа находит каждый заказ в базе по номеру. Пометки «вручил получателю» и «доставлено» она распознает как один статус – «Доставлен».</p>'+
-   '<div class="demo-data"><table aria-label="Сверка отчета с базой заказов"><thead><tr><th scope="col">Запись из отчета</th><th scope="col">'+(applied?'До сверки':'В базе')+'</th><th scope="col">'+(applied?'После сверки':'Результат сверки')+'</th></tr></thead><tbody>'+details+'</tbody></table></div>'+
-   '<p class="conclusion">'+(applied?'Обновлены заказы № 7214 и № 7215.':'Обновить нужно только два заказа из четырех.')+' У заказа № 7216 статус уже совпадает. Заказа № 7299 в базе нет, поэтому его номер нужно уточнить.</p>'+
+  root.innerHTML='<div class="demo-label">Сверка отчетов по подпискам и комментариям</div>'+
+   '<p>Данные и правила в демо вымышлены. Программа находит заказы по номеру, разбирает записи вида «8 из 12» и «30/30» и сверяет объем с базой.</p>'+
+   '<div class="demo-data"><table aria-label="Сверка отчетов исполнителей с заказами"><thead><tr><th scope="col">Отчет исполнителя</th><th scope="col">'+(applied?'До сверки':'В базе')+'</th><th scope="col">'+(applied?'После сверки':'Результат сверки')+'</th></tr></thead><tbody>'+details+'</tbody></table></div>'+
+   '<p class="conclusion">'+(applied?'Обновлены S-101 и S-102.':'Можно обновить S-101 и S-102.')+' У S-103 статус уже совпадает. По S-104 исполнитель отчитался о 20 подписках из 20, но заказано 25. До уточнения статус остается прежним.</p>'+
    (applied?'<button id="reset">Повторить пример</button>':'<button class="action" id="step">Обновить два заказа'+icon('right')+'</button>')+
-   '<span class="local-only">Данные меняются только в этом окне.</span>';
-  const action=root.querySelector('button');
-  action.onclick=()=>{
-   if(applied){startDemo()}else{for(const {id,target} of changes)orders.set(id,target);render(true)}
+   '<span class="local-only">Изменения остаются в браузере.</span>';
+  root.querySelector('button').onclick=()=>{
+   if(applied)startDemo();
+   else{
+    for(const {id,target} of changes)orders.set(id,{...orders.get(id),status:target});
+    render(true);
+   }
    root.querySelector('button').focus({preventScroll:true});
   };
  };

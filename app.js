@@ -4,13 +4,41 @@ const icon=name=>'<svg class="ic" aria-hidden="true"><use href="#'+name+'"/></sv
 const gh='https://github.com/Javawaker/';
 const assets='ai-projects/';
 const archive=[
- ['Классификатор аптечных препаратов','C# · Базы данных','druggie'],
- ['Веб-версия классификатора','EJS · Веб','druggie-web'],
- ['Rolly Bolly','Мобильный платформер','rolly-bolly'],
- ['Мобильные приложения','Java','mobile-apps-development'],
- ['Моделирование химических процессов','C# · Командная работа','software-system-for-chemical-and-chemical-technology-research'],
- ['Алгоритмы и сортировки','C++','programming-beginning'],
- ['Выпускная работа бакалавра','Прикладная информатика','Bachelors-graduation-project']
+ {
+  slug:'druggie',name:'Классификатор аптечных препаратов',
+  tech:['C#','.NET Framework 4.8','WinForms','SQLite'],
+  info:'В приложении для Windows реализовал поиск по действующему веществу, показаниям и производителю. Для запросов к базе использовал Dapper.'
+ },
+ {
+  slug:'druggie-web',name:'Веб-версия классификатора',
+  tech:['Node.js','Express','MongoDB','Mongoose','EJS'],
+  info:'Для карточек препаратов использовал шаблоны EJS. Сервер проверяет JWT и разрешает менять справочник только администраторам.'
+ },
+ {
+  slug:'rolly-bolly',name:'Rolly Bolly',
+  tech:['Unity','C#','Android'],
+  info:'Мобильный 2D-платформер. Реализовал сенсорное управление и настроил физику движения персонажа при разгоне, прыжке и смене направления в воздухе.'
+ },
+ {
+  slug:'mobile-apps-development',name:'Приложения для Android',
+  tech:['Java','Android SDK','SQLite','WebView','PHP'],
+  info:'Среди пяти работ – приложение с акселерометром, справочник на SQLite и два варианта калькулятора нагрева жидкости. Один получает JSON по HTTP, другой использует WebView.'
+ },
+ {
+  slug:'software-system-for-chemical-and-chemical-technology-research',name:'Течение вязкого материала в канале',
+  tech:['C#','WinForms','SQL Server','Excel Interop'],
+  info:'Вместе с командой разработал программу, которая строит графики температуры и вязкости материала по длине канала и сохраняет результаты в Excel.'
+ },
+ {
+  slug:'programming-beginning',name:'Сравнение алгоритмов сортировки',
+  tech:['C++17','STL','MSVC'],
+  info:'Программа сортирует матрицу пятью способами и для каждого метода подсчитывает число сравнений и перестановок.'
+ },
+ {
+  slug:'Bachelors-graduation-project',name:'Дипломная работа бакалавра',
+  tech:['PHP','MVC','MariaDB','JavaScript','jQuery'],
+  info:'Разработал веб-систему для лабораторных опытов. По свойствам раствора и параметрам установки она рассчитывает время нагрева и предельную частоту вращения мешалки.'
+ }
 ];
 const underway='В разработке';
 const projects=[
@@ -363,7 +391,12 @@ function cards(f='Все'){
 $('#filter').innerHTML=filters.map((n,i)=>'<button aria-pressed="'+(i===0)+'">'+n+'</button>').join('');
 $('#filter').onclick=e=>{if(e.target.tagName!=='BUTTON')return;for(let b of $('#filter').children)b.setAttribute('aria-pressed',String(b===e.target));cards(e.target.textContent)};
 cards();
-$('#repo-list').innerHTML=archive.map(([name,group,slug])=>'<a href="'+gh+slug+'" target="_blank" rel="noopener">'+name+'<small>'+group+'</small>'+icon('out')+'</a>').join('');
+$('#repo-list').innerHTML=archive.map(({name,tech,info,slug})=>`
+ <a href="${gh+slug}" target="_blank" rel="noopener">
+  <span class="repo-title">${name}</span>
+  <small>${tech.map(t=>t.replaceAll(' ','&nbsp;')).join('&nbsp;· ')}</small>
+  <span class="repo-info">${info}</span>${icon('out')}
+ </a>`).join('');
 // Изолированный пример для портфолио. Все данные и правила сверки вымышлены.
 const incoming = [
  {source:'Комментарии к посту',text:'S-101 · опубликовано 8 из 12'},

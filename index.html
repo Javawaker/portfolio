@@ -8,10 +8,10 @@
 <meta name="theme-color" content="#f6f5f0">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=10">
 <link rel="preload" href="onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <script defer src="torus.js?v=7"></script>
-<script defer src="app.js?v=9"></script>
+<script defer src="app.js?v=10"></script>
 </head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -39,7 +39,7 @@
 <a class="action" href="#projects">Мои проекты <svg class="ic"><use href="#down"/></svg></a>
 </div>
 <figure class="visual" aria-label="Объемная модель узла-трилистника">
-<div class="object"><img src="ai-projects/knot.webp" fetchpriority="high" width="1140" height="940" alt="Рельефный трехмерный узел из оранжевых и графитовых пластин"></div>
+<button type="button" class="object" aria-haspopup="dialog" aria-label="Увеличить изображение узла-трилистника"><img src="ai-projects/knot.webp" fetchpriority="high" width="1140" height="940" alt="Рельефный трехмерный узел из оранжевых и графитовых пластин"></button>
 </figure>
 </section>
 <section id="projects" class="selected">
@@ -64,5 +64,21 @@
 <footer><span>© Михаил Шахов</span><a href="#top">Наверх <svg class="ic"><use href="#down"/></svg></a></footer>
 </div>
 <dialog id="detail" aria-labelledby="project-title"><div class="bar"><span id="case-number"></span><button aria-label="Закрыть" class="close" autofocus><svg class="ic"><use href="#cross"/></svg></button></div><article id="case-text"></article></dialog>
+<template id="viewer-template">
+ <dialog id="viewer" aria-label="Просмотр изображений">
+  <div class="v-toolbar">
+   <div class="v-title"></div>
+   <span class="v-count"></span>
+   <span class="v-scale"></span>
+   <button class="v-close" aria-label="Закрыть просмотр" title="Закрыть (Esc)" autofocus><svg class="ic"><use href="#cross"/></svg></button>
+  </div>
+  <div class="v-stage"><div class="v-frame"></div></div>
+  <div class="v-footer">
+   <button class="v-prev" aria-label="Предыдущее изображение"><svg class="ic"><use href="#right"/></svg></button>
+   <p class="v-caption" aria-live="polite"></p>
+   <button class="v-next" aria-label="Следующее изображение"><svg class="ic"><use href="#right"/></svg></button>
+  </div>
+ </dialog>
+</template>
 </body></html>
 

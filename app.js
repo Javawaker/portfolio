@@ -428,7 +428,8 @@ const modal=$('#detail');let slide=0,active,priorScroll=0,opener;
 function gallery(navigate=false){
  const p=active, [cover,caption,device]=p.gallery[slide],video=slide===0&&p.video;
  $('.fig').className='fig '+p.id+(device?' phone':'');
- $('.fig').innerHTML=video?'<video controls playsinline preload="none" aria-label="'+caption+'" poster="'+imgUrl(cover)+'" src="'+assets+p.video+'.mp4"></video>':'<img src="'+imgUrl(cover)+'" alt="'+caption+'">';
+ $('.fig').innerHTML=video?'<video controls playsinline preload="none" aria-label="'+caption+'" poster="'+imgUrl(cover)+'" src="'+assets+p.video+'.mp4"></video>':
+  '<button class="open-photo" aria-haspopup="dialog" aria-label="Увеличить изображение. '+caption+'"><img src="'+imgUrl(cover)+'" alt="'+caption+'"></button>';
  $('.caption').textContent=caption;
  if($('.counter'))$('.counter').textContent=(slide+1)+' / '+p.gallery.length;
  document.querySelectorAll('.thumbs button').forEach((el,k)=>{el.setAttribute('aria-pressed',String(k===slide));if(k===slide)el.parentNode.scrollLeft=el.offsetLeft-(el.parentNode.clientWidth-el.clientWidth)/2});
@@ -444,7 +445,7 @@ function show(i){
  if(!modal.open){opener=document.activeElement;priorScroll=window.scrollY}
  const p=projects[i],next=projects[(i+1)%projects.length];active=p;slide=0;
  $('#case-number').innerHTML=p.type+'<span class="status '+(p.status===underway?'working':'')+'">'+p.status+'</span>';
- const figs=p.demo?'<figure><div class="schematic">'+diagram()+'</div><figcaption>Общая схема системы. Внутренние интерфейсы и данные компании закрыты.</figcaption></figure>':
+ const figs=p.demo?'<figure><button class="schematic" aria-haspopup="dialog" aria-label="Увеличить схему системы">'+diagram()+'</button><figcaption>Общая схема системы. Внутренние интерфейсы и данные компании закрыты.</figcaption></figure>':
  `<figure><div class="fig"></div><figcaption class="fig-nav">
  <span aria-live="polite" class="caption"></span>
  ${p.gallery.length>1?'<div class="move"><button aria-label="Предыдущий кадр" class="prev">'+icon('right')+'</button><span class="counter"></span><button class="forward" aria-label="Следующий кадр">'+icon('right')+'</button></div>':''}</figcaption>
@@ -453,7 +454,7 @@ function show(i){
  const narrative=p.parts.map(([title,...pars])=>'<section><h3>'+title+'</h3>'+pars.map(txt=>'<p>'+txt+'</p>').join('')+'</section>').join('');
  const demo=p.demo?`<aside><h3>${p.sideTitle}</h3><p>${p.side}</p><div role="region" aria-label="Пример обработки" class="demo" aria-live="polite"></div></aside>`:'';
  const lead='<p class="lead">'+p.lead+'</p>';
- $('#case-text').innerHTML=`<h2 id="project-title">${p.name}</h2><div class="stack">${p.tech.join(' &nbsp;·&nbsp; ')}</div>${p.id==='torus'?figs+lead:lead+figs}${narrative}${demo}
+ $('#case-text').innerHTML=`<h2 id="project-title">${p.name}</h2><div class="stack">${p.tech.join(' &nbsp;·&nbsp; ')}</div>${lead}${figs}${narrative}${demo}
  ${p.external?'<a class="action" href="'+p.external+'" target="_blank" rel="noopener">Перейти на сайт'+icon('out')+'</a>':''}
  <a class="next" href="#${next.id}"><span>Следующий проект</span>${next.name}${icon('right')}</a>`;
  if(p.demo)startDemo();else{
@@ -475,13 +476,156 @@ function finish(){
  if(opener?.isConnected)opener.focus({preventScroll:true});window.scrollTo({top:priorScroll,behavior:'instant'})
 }
 function closeCase(){if(history.state?.caseLink)history.back();else{history.replaceState(null,'',location.pathname+location.search+'#projects');finish();$('#projects').scrollIntoView({behavior:'instant'})}}
-function route(){let i=projects.findIndex(p=>'#'+p.id===location.hash);if(i>=0)show(i);else finish()}
+function route(){$('#viewer')?.close();let i=projects.findIndex(p=>'#'+p.id===location.hash);if(i>=0)show(i);else finish()}
 document.addEventListener('click',e=>{let a=e.target.closest('.card,.next');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();if(!modal.open)history.pushState({caseLink:true},'',a.hash);else history.replaceState(history.state,'',a.hash);route()});
 modal.addEventListener('cancel',e=>{e.preventDefault();closeCase()});
 modal.addEventListener('click',e=>{if(e.target===modal){const b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeCase()}});
 modal.addEventListener('keydown',e=>{if(!torusView?.visible()&&e.target.tagName!=='VIDEO'&&active?.gallery?.length>1&&['ArrowLeft','ArrowRight'].includes(e.key))flip(e.key==='ArrowRight'?1:-1)});
 $('.close').onclick=closeCase;
 window.addEventListener('popstate',route);route();
+
+$('.object').onclick=e=>viewImages(e.currentTarget);
+modal.addEventListener('click',e=>{
+ const button=e.target.closest('.open-photo,.schematic');
+ if(button)viewImages(button,active,slide);
+});
+
+// Отдельное окно сохраняет положение страницы и открытого проекта.
+function viewImages(trigger,p,start=0){
+ if($('#viewer'))return;
+ const viewer=$('#viewer-template').content.firstElementChild.cloneNode(true);
+ const find=selector=>viewer.querySelector(selector);
+ const stage=find('.v-stage'),frame=find('.v-frame'),label=find('.v-caption');
+ const fromProject=modal.open,projectScroll=modal.scrollTop;
+ const first=p?.video?1:0;
+ const frames=p?.gallery?.slice(first)??(p
+  ?[[null,'Схема системы управления заказами']]
+  :[['knot',$('.object img').alt]]);
+ let index=Math.max(0,start-first),scale=1,x=0,y=0,ratio=1;
+ const pointers=new Map();
+ let origin=null,moved=false;
+ const clamp=(v,bound)=>Math.max(-bound,Math.min(bound,v));
+ const scaleLabel=find('.v-scale');
+ find('.v-title').textContent=p?.name||'Узел-трилистник';
+ const prev=find('.v-prev'),next=find('.v-next');
+ prev.hidden=next.hidden=frames.length<2;
+ const count=find('.v-count');
+ count.hidden=frames.length<2;
+ function position(){
+  const w=stage.clientWidth,h=stage.clientHeight;
+  const width=Math.min(w,h*ratio),height=width/ratio;
+  x=clamp(x,Math.max(0,(width*scale-w)/2));
+  y=clamp(y,Math.max(0,(height*scale-h)/2));
+  frame.style.width=width+'px';
+  frame.style.height=height+'px';
+  frame.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';
+  stage.classList.toggle('magnified',scale>1);
+  scaleLabel.textContent=scale>1?Math.round(scale*100)+'%':'';
+ }
+ function zoom(amount,point,offset={x:0,y:0}){
+  const area=stage.getBoundingClientRect();
+  const px=point?point.x-area.left-area.width/2:0,py=point?point.y-area.top-area.height/2:0;
+  const target=Math.min(6,Math.max(1,amount)),factor=target/scale;
+  x=px+(x-px)*factor+offset.x;
+  y=py+(y-py)*factor+offset.y;
+  scale=target;
+  position();
+ }
+ function display(delta=0){
+  index=(index+delta+frames.length)%frames.length;
+  const [file,caption]=frames[index];
+  count.textContent=(index+1)+' / '+frames.length;
+  label.textContent=caption;
+  pointers.clear();origin=null;scale=1;x=y=0;
+  frame.classList.toggle('v-art',!file||file==='knot');
+  frame.hidden=false;
+  if(!file){
+   frame.innerHTML=diagram();ratio=640/390;position();
+  }else{
+   const img=new Image();
+   img.alt=caption;img.draggable=false;
+   frame.hidden=true;
+   img.onload=()=>{
+    if(img!==frame.firstChild)return;
+    ratio=img.naturalWidth/img.naturalHeight;
+    frame.hidden=false;position();
+   };
+   img.onerror=()=>{if(img===frame.firstChild)label.textContent='Не удалось загрузить изображение.'};
+   frame.replaceChildren(img);
+   img.src=file==='knot'?$('.object img').src:imgUrl(file);
+  }
+  position();
+ }
+ const watcher=new ResizeObserver(position);
+ viewer.addEventListener('close',()=>{
+  watcher.disconnect();
+  viewer.remove();
+  if(fromProject&&(!modal.open||active!==p))return;
+  if(fromProject&&p.gallery&&slide!==index+first){
+   slide=index+first;gallery();
+  }
+  const back=trigger.isConnected?trigger:$('.open-photo');
+  back?.focus({preventScroll:true});
+  if(fromProject)modal.scrollTop=projectScroll;
+ },{once:true});
+ find('.v-close').onclick=()=>viewer.close();
+ prev.onclick=()=>display(-1);next.onclick=()=>display(1);
+ viewer.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey)return;
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+   if(frames.length>1)display(e.key==='ArrowRight'?1:-1);
+  }else if(e.key==='+'||e.key==='=')zoom(scale*1.5);
+  else if(e.key==='-')zoom(scale/1.5);
+  else if(e.key==='0')zoom(1);
+  else return;
+  e.preventDefault();
+ });
+ const point=e=>({x:e.clientX,y:e.clientY});
+ stage.addEventListener('wheel',e=>{
+  e.preventDefault();
+  zoom(scale*Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),160)*0.003),point(e));
+ },{passive:false});
+ // Масштабируем относительно курсора или середины между пальцами.
+ function pinch(){
+  const [a,b]=pointers.values();
+  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
+ }
+ stage.onpointerdown=e=>{
+  if(e.button!==0||pointers.size>=2)return;
+  stage.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId,point(e));
+  if(pointers.size===1){origin=point(e);moved=false}
+  else {origin=null;moved=true}
+ };
+ stage.onpointermove=e=>{
+  const last=pointers.get(e.pointerId);if(!last)return;
+  const prevPinch=pointers.size===2?pinch():null,now=point(e);
+  pointers.set(e.pointerId,now);
+  if(prevPinch){
+   const current=pinch();
+   zoom(scale*current.d/prevPinch.d,prevPinch,{x:current.x-prevPinch.x,y:current.y-prevPinch.y});
+  }else{
+   if(origin&&Math.hypot(now.x-origin.x,now.y-origin.y)>6)moved=true;
+   if(scale>1&&moved){x+=now.x-last.x;y+=now.y-last.y;position()}
+  }
+ };
+ stage.onpointercancel=stage.onlostpointercapture=e=>{
+  if(pointers.delete(e.pointerId))origin=null;
+ };
+ stage.onpointerup=e=>{
+  if(!pointers.delete(e.pointerId)||!origin)return;
+  const dx=e.clientX-origin.x,dy=e.clientY-origin.y;
+  origin=null;
+  if(!moved&&Math.hypot(dx,dy)<7){
+   const box=frame.getBoundingClientRect();
+   if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)viewer.close();
+   else zoom(scale>1?1:2.5,point(e));
+  }else if(scale===1&&frames.length>1&&Math.abs(dx)>48&&Math.abs(dx)>1.4*Math.abs(dy))display(dx<0?1:-1);
+ };
+ document.body.append(viewer);
+ viewer.showModal();display();watcher.observe(stage);
+}
+
 if(matchMedia('(pointer:fine) and (prefers-reduced-motion:no-preference)').matches){
  const area=$('.visual'),obj=$('.object');
  area.onpointermove=e=>{const b=area.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;obj.style.transform='perspective(900px) rotateY('+x*14+'deg) rotateX('+(-y*10)+'deg) rotateZ('+x*6+'deg) translate('+x*12+'px,'+y*12+'px)'};

@@ -1,4 +1,4 @@
-/* Узел из пластин. Деформация ограничена видимым участком под курсором. */
+/* Узел из пластин. Локальное раскрытие и затухающая волна вдоль видимого витка. */
 (() => {
  'use strict';
  const home = document.querySelector('.object');
@@ -88,6 +88,8 @@
  attribute vec3 position;
  attribute vec4 surface, radial, flow, spin;
  uniform vec4 opening;
+ uniform bool hasWake;
+ uniform vec4 wake[57];
  uniform mat3 rotation;
  uniform vec4 projection;
  varying mediump vec4 face, tube;
@@ -95,7 +97,7 @@
  float part(float plate, vec2 focus) {
   float d=plate-focus.x;
   d-=228.*floor(d/228.+.5);
-  float mask=1.-smoothstep(1.2,11.,abs(d));
+  float mask=1.-smoothstep(1.2,12.5,abs(d));
   return focus.y*mask*d*inversesqrt(d*d+1.4);
  }
  void main(){
@@ -103,8 +105,18 @@
   float slide=0.;
   if (opening.y>0.) slide+=part(i,opening.xy);
   if (opening.w>0.) slide+=part(i,opening.zw);
-  vec3 turn=.216*slide*spin.xyz;
-  vec3 shift=.36*slide*flow.xyz;
+  float offset=.045*slide;
+  vec3 swell=vec3(0.);
+  if (hasWake) {
+   float id=floor(i+.5);
+   vec4 group=wake[int(id*.25)];
+   vec2 pair=mod(id,4.)<2.?group.xy:group.zw;
+   float lift=mod(id,2.)<1.?pair.x:pair.y;
+   offset+=.019*lift;
+   swell=.043*lift*normalize(radial.xyz);
+  }
+  vec3 turn=6.*offset*spin.xyz;
+  vec3 shift=10.*offset*flow.xyz+swell;
   vec3 p=rotation*(position+shift);
   gl_Position=vec4((p.xy-projection.xy)*projection.zw,-p.z*.17,1.);
   face=vec4(rotation*(surface.xyz+cross(turn,surface.xyz)),surface.w);
@@ -181,11 +193,52 @@
  const smooth=t=>t*t*(3-2*t);
  let aim=null, linger=0, spreading=false;
  let fan={at:0,t:0}, trail={at:0,t:0};
+ // Каждая пройденная пластина получает короткий импульс. Два компонента
+ // затухающего колебания позволяют менять частоту кадров без подшагов.
+ const wave=new Float32Array(count), impulse=new Float32Array(count);
+ let waveLife=0, prevHit=null, prevX=0, prevY=0;
+ const arc=d=>d-count*Math.round(d/count);
+ function excite(from,span,force) {
+  // При быстром жесте за один кадр можно пройти несколько пластин.
+  const steps=Math.ceil(Math.abs(span))||1;
+  for(let n=0;n<steps;n++){
+   const at=from+span*(n+.5)/steps;
+   for(let j=Math.ceil(at-4.5);j<=at+4.5;j++){
+    const d=Math.abs(j-at)/4.5, i=(j+count)%count;
+    impulse[i]=min(1.45,impulse[i]+force*(1-smooth(d))/steps);
+   }
+  }
+  waveLife=.62;
+ }
+ function ripple(hit,dt) {
+  if(reduced.matches || drag?.mode==='rotate') hit=null;
+  if(hit!=null) {
+   if(prevHit!=null) {
+    const span=arc(hit-prevHit);
+    const travel=hypot(aim.x-prevX,aim.y-prevY)/size;
+    const strength=smooth(clamp((travel/dt-.43)/1.07,0,1));
+    // Не соединяем через весь узел два разных витка на перекрестии.
+    if(strength>0 && Math.abs(span)<12)
+     excite(prevHit,span,strength*min(1.7,travel*17));
+   }
+   prevX=aim.x; prevY=aim.y;
+  }
+  prevHit=hit;
+  if(waveLife<=0) return;
+  waveLife=max(0,waveLife-dt);
+  const decay=waveLife?exp(-6.8*dt):0;
+  const c=decay*cos(26*dt),s=decay*sin(26*dt);
+  for(let i=0;i<count;i++){
+   const x=wave[i],v=impulse[i];
+   wave[i]=c*x+s*v;
+   impulse[i]=c*v-s*x;
+  }
+ }
  function brush(hit,dt) {
   // При смене витка прежняя щель закрывается на месте.
   let following=false;
   if (hit!=null) {
-   const d=hit-fan.at, distance=d-count*Math.round(d/count);
+   const distance=arc(hit-fan.at);
    if(!fan.t || Math.abs(distance)>7) {
     if(fan.t>trail.t) [fan,trail]=[trail,fan];
     fan.at=hit; fan.t=0;
@@ -212,6 +265,7 @@
   gl.useProgram(program);
   const rot=gl.getUniformLocation(program,'rotation'), proj=gl.getUniformLocation(program,'projection');
   const opening=gl.getUniformLocation(program,'opening');
+  const hasWake=gl.getUniformLocation(program,'hasWake'), wake=gl.getUniformLocation(program,'wake[0]');
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
   let lightMesh=lean, indices=geometry(gl);
@@ -250,8 +304,12 @@
    gl.viewport(0,0,w,h);
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.uniformMatrix3fv(rot,false,matrix);
-   if(aim || fan.t || trail.t) brush(aim?pick(matrix,(x0+x1)/2,(y0+y1)/2,unit):null,dt);
+   const hit=aim?pick(matrix,(x0+x1)/2,(y0+y1)/2,unit):null;
+   if(aim || fan.t || trail.t) brush(hit,dt);
    else spreading=false;
+   ripple(hit,dt);
+   gl.uniform1i(hasWake,waveLife>0);
+   if(waveLife) gl.uniform4fv(wake,wave);
    gl.uniform4f(opening,fan.at,smooth(fan.t),trail.at,smooth(trail.t));
    gl.uniform4f(proj,(x0+x1)/2,(y0+y1)/2,2*unit/w,2*unit/h);
    if(lean && !lightMesh) {indices=geometry(gl);lightMesh=true}
@@ -309,7 +367,7 @@
    if (late>=5) lean=true;
   }
   previous=now;
-  const moving=drag||coast||turn||spreading||linger;
+  const moving=drag||coast||turn||spreading||waveLife||linger;
   const interval=moving ? (lean ? 31 : 14) : (lean ? 80 : 48);
   if (last && gap<interval) {schedule();return}
   last=now;
@@ -363,6 +421,7 @@
   if (id!=null && home.hasPointerCapture(id)) home.releasePointerCapture(id);
   drag=aim=turn=null; linger=vx=vy=fan.t=trail.t=0;
   coast=spreading=false; drift=1;
+  prevHit=null; waveLife=0; wave.fill(0); impulse.fill(0);
   home.classList.remove('dragging');
  }
  function visibility(){
@@ -407,7 +466,7 @@
  }
  home.addEventListener('pointerdown',e=>{
   if (!draw || !active || drag || !e.isPrimary || e.button!==0) return;
-  stop(); coast=false; turn=null; vx=vy=0;
+  stop(); coast=false; turn=null; vx=vy=0; prevHit=null;
   const touch=e.pointerType!=='mouse';
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,touch,mode:''};
   home.setPointerCapture(e.pointerId);

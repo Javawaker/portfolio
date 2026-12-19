@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Михаил Шахов · Портфолио разработчика</title>
+<meta name="description" content="Игры, веб-приложения, автоматизация и трехмерная графика. Личные проекты Михаила Шахова, демонстрации и открытые репозитории.">
+<meta name="theme-color" content="#f6f5f0">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" href="golos-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<script defer src="app.js"></script>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="sign" viewBox="0 0 64 34"><path fill="currentColor" d="M1 33V1h7l9 15 9-15h7v25h7V1h7v25h7V1h8v32H25V15l-8 13-8-13v18z"/></symbol>
+<symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+<symbol id="right" viewBox="0 0 24 24"><path d="M2 12h19M13 4l8 8-8 8"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 2v19M4 13l8 8 8-8"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="m6 3 15 9-15 9Z" stroke="none" fill="currentColor"/></symbol>
+<symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.66 22.6c.58.1.8-.25.8-.56v-2.16c-3.23.7-3.9-1.37-3.9-1.37-.52-1.34-1.29-1.69-1.29-1.69-1.06-.72.08-.71.08-.71 1.16.08 1.78 1.19 1.78 1.19 1.04 1.77 2.71 1.26 3.38.96.1-.75.4-1.27.74-1.56-2.58-.3-5.3-1.29-5.3-5.74 0-1.27.46-2.3 1.2-3.12-.12-.29-.52-1.47.12-3.08 0 0 .99-.32 3.2 1.19a11.2 11.2 0 0 1 5.84 0c2.21-1.51 3.2-1.19 3.2-1.19.64 1.61.24 2.79.12 3.08.74.82 1.2 1.85 1.2 3.12 0 4.46-2.72 5.43-5.31 5.73.42.36.79 1.06.79 2.16v3.19c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></symbol>
+</defs></svg>
+<div class="wrap">
+<header id="top">
+<a class="logo" href="#top" aria-label="Михаил Шахов. Наверх"><svg><use href="#sign"/></svg></a>
+<nav aria-label="Основное меню"><a href="#projects">Проекты</a><a href="#archive">Архив</a><a href="#about">Обо мне</a></nav>
+<a class="gh" href="https://github.com/Javawaker" target="_blank" rel="noopener"><svg class="ic"><use href="#github"/></svg>GitHub<svg class="ic"><use href="#out"/></svg></a>
+</header>
+<main>
+<section class="hero" aria-labelledby="name">
+<div class="bio">
+<div class="eyebrow"><i></i>Разработчик ПО<span></span>Санкт-Петербург</div>
+<h1 id="name">Михаил<br>Шахов<em>.</em></h1>
+<p>Создаю игры и веб-приложения, автоматизирую рабочие процессы и экспериментирую с 3D-графикой.</p>
+<a class="action" href="#projects">Смотреть проекты <svg class="ic"><use href="#down"/></svg></a>
+</div>
+<figure class="visual" aria-label="Объемная модель узла-трилистника">
+<div class="plane"></div><div class="reticle r1">+</div><div class="reticle r2">+</div><div class="reticle r3">+</div><div class="reticle r4">+</div>
+<div class="object"><img src="ai-projects/knot.webp" fetchpriority="high" width="1140" height="940" alt="Рельефный трехмерный узел из оранжевых и графитовых пластин"></div>
+<figcaption><span>FIG. 01</span> Трилистник</figcaption>
+</figure>
+</section>
+<section id="projects" class="selected">
+<div class="section-heading"><h2>Проекты с ИИ<sup>06</sup></h2>
+<div id="filter" role="group" aria-label="Фильтр по направлениям"></div></div>
+
+<div id="projects-grid"></div>
+<noscript>Для просмотра демонстраций включите JavaScript или откройте <a href="https://github.com/Javawaker/portfolio/tree/main/ai-projects">описания проектов на GitHub</a>.</noscript>
+</section>
+<section class="archive" id="archive">
+<div><div class="eyebrow"><i></i>Открытые репозитории</div><h2>Архив<sup>07</sup></h2><p>Учебные работы, которые я делал до того, как начал использовать ИИ в разработке.</p></div>
+<div id="repo-list"></div>
+</section>
+<section id="about">
+<h2>Обо мне</h2>
+<div><p>Я Михаил Шахов, программист по образованию. Руководю командой, которая работает с заказами и исполнителями. Начинал в этом же отделе и сам обрабатывал заказы вручную. Позже разработал для команды систему, которая автоматизировала значительную часть этой работы.</p>
+<p>В свободное время пишу игры. Мне интересно, как из простых правил складывается поведение целого мира, от движения отрядов на карте до того, как машина прокладывает колею в снегу.</p>
+<p>Сейчас пишу код и сам, и вместе с Codex. Продумываю архитектуру, разбиваю задачу на этапы, проверяю изменения в работающем проекте и самостоятельно разбираюсь в причинах ошибок.</p>
+<a href="https://github.com/Javawaker" target="_blank" rel="noopener" class="action"><svg class="ic"><use href="#github"/></svg>Javawaker на GitHub<svg class="ic"><use href="#out"/></svg></a></div>
+</section>
+</main>
+<footer><span>© Михаил Шахов</span><a href="#top">Наверх <svg class="ic"><use href="#down"/></svg></a></footer>
+</div>
+<dialog id="detail" aria-labelledby="project-title"><div class="bar"><span id="case-number"></span><button aria-label="Закрыть" class="close" autofocus><svg class="ic"><use href="#cross"/></svg></button></div><article id="case-text"></article></dialog>
+</body></html>
+

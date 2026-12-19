@@ -1,4 +1,4 @@
-/* Рельефный трилистник. Одна замкнутая сетка, одна отрисовка на изменение ракурса. */
+/* Рельефный трилистник. Замкнутая сетка с бегущей волной и двумя упругими модами. */
 (() => {
  'use strict';
  const home = document.querySelector('.object');
@@ -18,24 +18,30 @@
  const centers = Array.from({length:count}, (_,i) => point(i*step));
  const radii = centers.map((_,i) => .769*(1+.035*sin(6*i*step+.6)));
  function geometry(gl) {
-  const sides = size<320 ? 24 : 32, bevel = .018, half = .0485;
+  const sides = lean ? 16 : size<320 ? 18 : 26, bevel = .018, half = .0485;
   // (отступ от края, положение по оси, нормаль скругления, яркость у основания)
   const profile = [
    [.166,-half,-PI/2,-1], [bevel,-half,-PI/2,.67],
-   [.005,-.043,-PI/4,.96], [0,-half+bevel,0,1],
-   [0,half-bevel,0,1], [.005,.043,PI/4,.96],
+   [0,-half+bevel,0,1],
+   [0,half-bevel,0,1],
    [bevel,half,PI/2,.67], [.166,half,PI/2,-1]
   ];
   for (const row of profile) row.push(cos(row[2]),sin(row[2]));
   const rows = profile.length, total = count*sides*rows;
   // Атрибуты нормалей и материала умещаются в 8 бит каждый.
-  const data = new ArrayBuffer(total*20), pos = new Float32Array(data);
+  const data = new ArrayBuffer(total*28), pos = new Float32Array(data);
   const attr = new Int8Array(data), triangles = new Uint16Array(total*6);
   let at = 0;
   for (let i=0;i<count;i++) {
    const c = centers[i], r = radii[i], t = i*step;
    const before = point(t-.0001), after = point(t+.0001);
-   const tangent = unit(after.map((v,k) => v-before[k]));
+   const velocity = after.map((v,k) => (v-before[k])/.0002);
+   const tangent = unit(velocity);
+   const acceleration = after.map((v,k) => (v+before[k]-2*c[k])/1e-8);
+   // Угловая скорость локального сечения вдоль кривой.
+   const speed = hypot(...velocity);
+   const omega = cross(tangent,acceleration).map(w => w/speed);
+   const phaseX = Math.round(127*sin(t)), phaseY = Math.round(127*cos(t));
    const u = unit(cross(tangent,[0,0,1])), v = cross(tangent,u);
    const dark = (i>=16 && i<=43) || (i>=117 && i<145) || (i>=207 && i<216);
    const material = [19,21,138,140,211].includes(i) ? 127 : dark ? 0 : -127;
@@ -51,15 +57,19 @@
      const d2 = dx*dx+dy*dy+dz*dz;
      occlusion += (facing+.4)/((d2+.18)*(d2+.18));
     }
+    const drift = cross(omega,normal);
     const ao = .32+.68*exp(-.58*occlusion);
     for (let h=0;h<rows;h++) {
      const [inset,offset,,light,across,along] = profile[h];
-     const idx = (i*rows+h)*sides+j, p = idx*5, k = idx*20+12;
+     const idx = (i*rows+h)*sides+j, p = idx*7, k = idx*28+12;
      for (let n=0;n<3;n++) {
       pos[p+n] = c[n]+tangent[n]*offset+normal[n]*(r-inset);
       attr[k+n] = Math.round(127*(normal[n]*across+tangent[n]*along));
       attr[k+4+n] = Math.round(127*normal[n]*ao);
+      attr[k+8+n] = Math.round(127*(velocity[n]+drift[n]*(r-inset))/10);
+      attr[k+12+n] = Math.round(127*omega[n]/6);
      }
+     attr[k+11]=phaseX; attr[k+15]=phaseY;
      attr[k+3] = material; attr[k+7] = Math.round(127*light);
      const right = j+1===sides ? idx+1-sides : idx+1;
      const above = (idx+sides)%total, next = (right+sides)%total;
@@ -68,27 +78,36 @@
     }
    }
   }
-  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(data),gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,triangles,gl.STATIC_DRAW);
-  gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);
-  gl.vertexAttribPointer(1,4,gl.BYTE,true,20,12);
-  gl.vertexAttribPointer(2,4,gl.BYTE,true,20,16);
-  for (let i=0;i<3;i++) gl.enableVertexAttribArray(i);
+  gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0);
+  for(let i=1;i<5;i++) gl.vertexAttribPointer(i,4,gl.BYTE,true,28,8+4*i);
+  for(let i=0;i<5;i++) gl.enableVertexAttribArray(i);
   return triangles.length;
  }
  const vert = `
  attribute vec3 position;
- attribute vec4 surface, radial;
+ attribute vec4 surface, radial, flow, spin;
+ uniform vec4 wave;
  uniform mat3 rotation;
  uniform vec4 projection;
  varying mediump vec4 face, tube;
  void main(){
-  vec3 p=rotation*position;
+  // Координаты соседних пластин идут по замкнутой кривой без разрыва на стыке.
+  vec2 phase=normalize(vec2(flow.w,spin.w));
+  vec2 second=vec2(2.*phase.x*phase.y,phase.y*phase.y-phase.x*phase.x);
+  vec2 third=vec2(dot(phase,second.yx),phase.y*second.y-phase.x*second.x);
+  float slide=dot(third,wave.xy);
+  float swell=third.y*wave.x-third.x*wave.y;
+  vec3 turn=.12*slide*spin.xyz;
+  vec3 shift=.20*slide*flow.xyz-.037*swell*normalize(radial.xyz);
+  // Смещение вдоль оси, уплотнение пластин и упругий изгиб всего витка.
+  vec2 bend=second*wave.zw;
+  shift+=vec3(bend,.45*(second.y*wave.z-second.x*wave.w));
+  vec3 p=rotation*(position+shift);
   gl_Position=vec4((p.xy-projection.xy)*projection.zw,-p.z*.17,1.);
-  face=vec4(rotation*surface.xyz,surface.w);
-  tube=vec4(rotation*radial.xyz,radial.w);
+  face=vec4(rotation*(surface.xyz+cross(turn,surface.xyz)),surface.w);
+  tube=vec4(rotation*(radial.xyz+cross(turn,radial.xyz)),radial.w);
  }`;
  const frag = `
  precision mediump float;
@@ -145,15 +164,37 @@
    gl.attachShader(program,s); gl.deleteShader(s);
   }
   shader(gl.VERTEX_SHADER,vert); shader(gl.FRAGMENT_SHADER,frag);
-  ['position','surface','radial'].forEach((a,i)=>gl.bindAttribLocation(program,i,a));
+  ['position','surface','radial','flow','spin'].forEach((a,i)=>gl.bindAttribLocation(program,i,a));
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error('WebGL shader');
   gl.useProgram(program);
   const rot=gl.getUniformLocation(program,'rotation'), proj=gl.getUniformLocation(program,'projection');
-  const indices=geometry(gl);
+  const wave=gl.getUniformLocation(program,'wave');
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+  let lightMesh=lean, indices=geometry(gl);
+  // Неблокирующая оценка первых кадров. После калибровки запросов больше нет.
+  const timer = !lean && gl.getExtension('EXT_disjoint_timer_query');
+  let sample=null, samples=0, heavy=0;
+  function calibrate(){
+   if (!timer || samples>=8) return false;
+   if (sample) {
+    if (!timer.getQueryObjectEXT(sample,timer.QUERY_RESULT_AVAILABLE_EXT)) return false;
+    const ms=timer.getQueryObjectEXT(sample,timer.QUERY_RESULT_EXT)/1e6;
+    if (!gl.getParameter(timer.GPU_DISJOINT_EXT) && ms>6) heavy++;
+    timer.deleteQueryEXT(sample); sample=null;
+    if (heavy>=4) lean=true;
+    samples++;
+   }
+   if (lean || samples>=8) {samples=8;return false}
+   sample=timer.createQueryEXT();
+   if (!sample) {samples=8;return false}
+   timer.beginQueryEXT(timer.TIME_ELAPSED_EXT,sample);
+   return true;
+  }
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
   gl.clearColor(0,0,0,0);
-  return function render(yaw,pitch) {
+  return function render(yaw,pitch,w0,w1,bx,by) {
    const a=cos(yaw), b=sin(yaw), c=cos(pitch), d=sin(pitch);
    const matrix=[a, b*d, -b*c, 0, c, d, b, -a*d, a*c];
    let x0=10, y0=10, x1=-10, y1=-10;
@@ -163,12 +204,16 @@
     x0=min(x0,x-r); x1=max(x1,x+r); y0=min(y0,y-r); y1=max(y1,y+r);
    }
    const w=gl.canvas.width, h=gl.canvas.height;
-   const unit=.955*min(w/max(6.6,x1-x0),h/max(6.35,y1-y0));
+   const unit=.939*min(w/max(6.6,x1-x0),h/max(6.35,y1-y0));
    gl.viewport(0,0,w,h);
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.uniformMatrix3fv(rot,false,matrix);
+   gl.uniform4f(wave,w0,w1,bx,by);
    gl.uniform4f(proj,(x0+x1)/2,(y0+y1)/2,2*unit/w,2*unit/h);
+   if(lean && !lightMesh) {indices=geometry(gl);lightMesh=true}
+   const measure=calibrate();
    gl.drawElements(gl.TRIANGLES,indices,gl.UNSIGNED_SHORT,0);
+   if(measure) timer.endQueryEXT(timer.TIME_ELAPSED_EXT);
   };
  }
 
@@ -178,70 +223,92 @@
  const poster=home.querySelector('img');
  canvas.setAttribute('aria-hidden','true');
  let gl, draw, active=false, inSight=false, unavailable=false;
- let size=0, frame=0, delay=0, last=0, slow=0, limited=false;
- let yaw=0, pitch=0, vx=0, vy=0, targetX=0, targetY=0;
- let drag=null, coast=false, returning=false;
+ let size=0,frame=0,last=0,coast=false,returning=false,hold=0,drag=null;
+ let yaw=0,pitch=0,vx=0,vy=0,targetX=0,targetY=0;
+ let orbit=0,phase=0,flexX=0,flexY=0,speedX=0,speedY=0;
+ let lean=navigator.connection?.saveData===true,late=0,previous=0;
  const angle=x=>Math.atan2(sin(x),cos(x));
- function dimensions(busy) {
-  const scale = busy && limited ? .68 : 1;
-  const w=Math.round(scale*min(1024,size*clamp(devicePixelRatio,1.58,2.4)));
-  if (canvas.width!==w) {
-   canvas.width=w;
-   canvas.height=Math.round(w*940/1140);
+ // Две затухающие пружины на всю петлю. Шаг не зависит от частоты кадров.
+ function push(x,y) {
+  if(reduced.matches) return;
+  speedX=clamp(speedX+x,-2.5,2.5);
+  speedY=clamp(speedY+y,-2.5,2.5);
+ }
+ function flex(dt) {
+  const steps=Math.ceil(dt*120), h=dt/steps;
+  const forceX=4.8*sin(phase*2), forceY=4.4*cos(phase*2.5);
+  for(let i=0;i<steps;i++){
+   speedX+=(forceX-165*flexX-7.5*speedX)*h;
+   speedY+=(forceY-211*flexY-8.5*speedY)*h;
+   flexX+=speedX*h;
+   flexY+=speedY*h;
   }
  }
- function paint(busy=false) {
-  dimensions(busy);
-  draw(yaw,pitch);
+ function paint() {
+  const w=Math.round(lean ? min(556,size*min(1.7,devicePixelRatio)) : min(910,size*clamp(devicePixelRatio,1.35,2.3)));
+  if(canvas.width!==w) {
+   canvas.width=w; canvas.height=Math.round(w*940/1140);
+  }
+  if(reduced.matches) draw(yaw,pitch,0,0,0,0);
+  else {
+   const limit=.12/max(.12,hypot(flexX,flexY));
+   draw(yaw+.178*sin(orbit),pitch+.102*sin(orbit*1.5),cos(phase),-sin(phase),flexX*limit,flexY*limit);
+  }
  }
  function schedule(){
-  if (active && !frame) frame=requestAnimationFrame(tick);
+  if (active && draw && !frame) frame=requestAnimationFrame(tick);
  }
  function stop(){
-  cancelAnimationFrame(frame); clearTimeout(delay);
-  frame=0; last=0; delay=0;
+  cancelAnimationFrame(frame);
+  frame=0; last=previous=0;
  }
  function settle(){
   vx=vy=0; coast=false;
-  clearTimeout(delay);
-  if (reduced.matches) return;
-  delay=setTimeout(()=>{
-   delay=0; returning=true; schedule();
-  },820);
+  hold=reduced.matches?0:.82;
+  returning=true;
  }
  function tick(now){
   frame=0;
-  if (!active) return;
+  if (!active||!draw) return;
+  const auto=!reduced.matches;
   const gap=last?now-last:16;
-  const dt=clamp(gap,4,50)*.001;
-  // Ограничение для экранов с высокой частотой и для медленного рендеринга.
-  if (last && gap<14) {schedule();return}
-  if (!limited && last && !drag) {
-   slow=gap>34?slow+1:0;
-   if(slow>=4) limited=true;
+  // Пропуски считаются по реальным тактам браузера, без намеренно пропущенных кадров.
+  if (!lean && previous) {
+   late=now-previous>30 ? late+1 : max(0,late-.16);
+   if (late>=5) lean=true;
   }
+  previous=now;
+  const moving=drag||coast||(!hold && (Math.abs(targetX-yaw)+Math.abs(targetY-pitch)>.005));
+  const interval=moving ? (lean ? 31 : 14) : (lean ? 80 : 48);
+  if (last && gap<interval) {schedule();return}
   last=now;
-  let more=false;
-  if (!drag && coast) {
-   const decay=exp(-4.6*dt);
-   yaw=angle(yaw+vx*(1-decay)/4.6);
-   pitch=angle(pitch+vy*(1-decay)/4.6);
-   vx*=decay; vy*=decay;
-   if(hypot(vx,vy)<.06) settle();
-   else more=true;
-  } else if (!drag && !delay && !reduced.matches) {
-   const dx=angle(targetX-yaw),dy=angle(targetY-pitch);
-   const k=1-exp(-(returning?4.8:12)*dt);
-   if (hypot(dx,dy)>.0015) {
-    yaw=angle(yaw+dx*k); pitch=angle(pitch+dy*k); more=true;
-   } else {yaw=targetX;pitch=targetY;returning=false}
+  const dt=clamp(gap,2,110)*.001;
+  if(auto) {
+   phase=(phase+dt*1.47)%(4*PI);
+   if (!drag && !coast && !hold) orbit=(orbit+dt*.54)%(4*PI);
+   flex(dt);
+   if(!drag && coast) {
+    const decay=exp(-4.6*dt);
+    yaw=angle(yaw+vx*(1-decay)/4.6);
+    pitch=angle(pitch+vy*(1-decay)/4.6);
+    vx*=decay; vy*=decay;
+    if(hypot(vx,vy)<.06) settle();
+   } else if(hold>0) hold=max(0,hold-dt);
+   else if(!drag) {
+    const dx=angle(targetX-yaw),dy=angle(targetY-pitch);
+    const k=1-exp(-(returning?4.8:12)*dt);
+    if (hypot(dx,dy)>.0015) {
+     yaw=angle(yaw+dx*k); pitch=angle(pitch+dy*k);
+    } else {yaw=targetX;pitch=targetY;returning=false}
+   }
   }
-  paint(more||!!drag);
-  if (more) schedule(); else if (!drag) {last=0;slow=0}
+  paint();
+  if (auto) schedule(); else last=0;
  }
  function enhance(){
   try {
-   gl=canvas.getContext('webgl',{alpha:true,antialias:true,stencil:false,powerPreference:'low-power'});
+   const options={alpha:true,antialias:true,stencil:false,powerPreference:'low-power'};
+   gl=canvas.getContext('webgl',options);
    if (!gl) return false;
    draw=renderer(gl);
    paint();
@@ -258,7 +325,8 @@
   stop();
   const id=drag?.id;
   if (id!=null && home.hasPointerCapture(id)) home.releasePointerCapture(id);
-  drag=null; vx=vy=targetX=targetY=0; coast=returning=false;
+  drag=null; hold=vx=vy=targetX=targetY=0;
+  speedX=speedY=flexX=flexY=0; coast=returning=false;
   home.classList.remove('dragging');
  }
  function visibility(){
@@ -271,6 +339,7 @@
    if(!reduced.matches) yaw=pitch=0;
    paint();
   }
+  if (!reduced.matches) schedule();
  }
  canvas.addEventListener('webglcontextlost',event=>{
   event.preventDefault();
@@ -297,7 +366,9 @@
  // Только само полотно захватывает касание. Вокруг него страница прокручивается как обычно.
  home.addEventListener('pointerdown',e=>{
   if (!draw || !active || drag || !e.isPrimary || e.button!==0) return;
-  stop(); coast=returning=false; vx=vy=0;
+  stop(); coast=returning=false; vx=vy=hold=0;
+  push(.7,-.85);
+  schedule();
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,moved:false};
   home.setPointerCapture(e.pointerId);
   home.classList.add('dragging');
@@ -309,7 +380,7 @@
    const box=home.getBoundingClientRect();
    targetX=(e.clientX-box.left-box.width*.5)/box.width*.76;
    targetY=(e.clientY-box.top-box.height*.5)/box.height*.58;
-   if (!delay && !coast) schedule();
+   schedule();
    return;
   }
   if (e.pointerId!==drag.id) return;
@@ -318,17 +389,19 @@
   if(dx===0 && dy===0) return;
   const factor=5.1/size, dt=clamp(e.timeStamp-drag.t,8,90)*.001;
   yaw=angle(yaw+dx*factor); pitch=angle(pitch+dy*factor);
+  push(-dx*factor*1.6,-dy*factor*1.6);
   vx=.4*vx+.6*dx*factor/dt; vy=.4*vy+.6*dy*factor/dt;
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,moved:true};
   schedule();
  });
  home.addEventListener('pointerleave',()=>{
   targetX=targetY=0;
-  if (draw && !drag && !delay && !coast && !reduced.matches) schedule();
+  if (draw && !drag && !hold && !coast && !reduced.matches) schedule();
  });
  function flick(x,y){
   const limit=min(1,8/max(.001,hypot(x,y)));
   vx=x*limit; vy=y*limit;
+  push(.36*vx,.36*vy);
   coast=!reduced.matches && hypot(vx,vy)>.06;
   if (!coast) settle();
   schedule();
@@ -347,8 +420,9 @@
   if (!draw || drag || e.ctrlKey || e.metaKey || e.altKey) return;
   const keys={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],Enter:[1,0],' ':[1,0],Home:[0,0]};
   if (!Object.hasOwn(keys,e.key)) return;
-  e.preventDefault(); stop(); coast=false;
+  e.preventDefault(); stop(); coast=false; hold=0;
   const [x,y]=keys[e.key];
+  push(x,y);
   targetX=e.key==='Home'?0:angle(targetX+x*PI/6);
   targetY=e.key==='Home'?0:angle(targetY+y*PI/6);
   if (reduced.matches) {yaw=targetX;pitch=targetY}

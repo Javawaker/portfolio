@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#f6f5f0">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
-<link rel="preload" href="golos-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<script defer src="app.js"></script>
+<link rel="stylesheet" href="style.css?v=2">
+<link rel="preload" href="onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<script defer src="app.js?v=2"></script>
 </head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -26,38 +26,36 @@
 <header id="top">
 <a class="logo" href="#top" aria-label="Михаил Шахов. Наверх"><svg><use href="#sign"/></svg></a>
 <nav aria-label="Основное меню"><a href="#projects">Проекты</a><a href="#archive">Архив</a><a href="#about">Обо мне</a></nav>
-<a class="gh" href="https://github.com/Javawaker" target="_blank" rel="noopener"><svg class="ic"><use href="#github"/></svg>GitHub<svg class="ic"><use href="#out"/></svg></a>
+<a class="gh" aria-label="GitHub" href="https://github.com/Javawaker" target="_blank" rel="noopener"><svg class="ic"><use href="#github"/></svg>GitHub<svg class="ic"><use href="#out"/></svg></a>
 </header>
 <main>
 <section class="hero" aria-labelledby="name">
 <div class="bio">
-<div class="eyebrow"><i></i>Разработчик ПО<span></span>Санкт-Петербург</div>
-<h1 id="name">Михаил<br>Шахов<em>.</em></h1>
-<p>Создаю игры и веб-приложения, автоматизирую рабочие процессы и экспериментирую с 3D-графикой.</p>
-<a class="action" href="#projects">Смотреть проекты <svg class="ic"><use href="#down"/></svg></a>
+<div class="role">Разработчик из Санкт-Петербурга</div>
+<h1 id="name">Михаил<br><em>Шахов</em></h1>
+<p>Руковожу отделом и пишу инструменты для своей команды. В свободное время разрабатываю игры и работаю с 3D-графикой.</p>
+<a class="action" href="#projects">Мои проекты <svg class="ic"><use href="#down"/></svg></a>
 </div>
 <figure class="visual" aria-label="Объемная модель узла-трилистника">
-<div class="plane"></div><div class="reticle r1">+</div><div class="reticle r2">+</div><div class="reticle r3">+</div><div class="reticle r4">+</div>
 <div class="object"><img src="ai-projects/knot.webp" fetchpriority="high" width="1140" height="940" alt="Рельефный трехмерный узел из оранжевых и графитовых пластин"></div>
-<figcaption><span>FIG. 01</span> Трилистник</figcaption>
 </figure>
 </section>
 <section id="projects" class="selected">
-<div class="section-heading"><h2>Проекты с ИИ<sup>06</sup></h2>
+<div class="section-heading"><h2>Проекты</h2>
 <div id="filter" role="group" aria-label="Фильтр по направлениям"></div></div>
 
 <div id="projects-grid"></div>
 <noscript>Для просмотра демонстраций включите JavaScript или откройте <a href="https://github.com/Javawaker/portfolio/tree/main/ai-projects">описания проектов на GitHub</a>.</noscript>
 </section>
 <section class="archive" id="archive">
-<div><div class="eyebrow"><i></i>Открытые репозитории</div><h2>Архив<sup>07</sup></h2><p>Учебные работы, которые я делал до того, как начал использовать ИИ в разработке.</p></div>
+<div><h2>Архив</h2><p>Семь учебных проектов с открытым кодом. Здесь мои первые мобильные приложения, работа с базами данных и дипломный проект.</p></div>
 <div id="repo-list"></div>
 </section>
 <section id="about">
 <h2>Обо мне</h2>
-<div><p>Я Михаил Шахов, программист по образованию. Руководю командой, которая работает с заказами и исполнителями. Начинал в этом же отделе и сам обрабатывал заказы вручную. Позже разработал для команды систему, которая автоматизировала значительную часть этой работы.</p>
-<p>В свободное время пишу игры. Мне интересно, как из простых правил складывается поведение целого мира, от движения отрядов на карте до того, как машина прокладывает колею в снегу.</p>
-<p>Сейчас пишу код и сам, и вместе с Codex. Продумываю архитектуру, разбиваю задачу на этапы, проверяю изменения в работающем проекте и самостоятельно разбираюсь в причинах ошибок.</p>
+<div><p>Я программист по образованию. Сейчас руковожу отделом и пишу инструменты для своей команды. Многие задачи, которые я автоматизирую, раньше выполнял сам. Поэтому часто начинаю с простого вопроса – что в этой работе приходится повторять каждый день?</p>
+<p>В играх мне с детства интересно, как устроен мир по ту сторону экрана. Сейчас проверяю свои идеи на практике. Например, что произойдет, если свернуть карту в кольцо, или как поведет себя машина, если вернуться в собственную колею.</p>
+<p>В новых проектах использую Codex. Сам продумываю архитектуру, разбиваю задачи на этапы, пишу и дорабатываю код вместе с ИИ. Самостоятельно отлаживаю приложения и проверяю результат.</p>
 <a href="https://github.com/Javawaker" target="_blank" rel="noopener" class="action"><svg class="ic"><use href="#github"/></svg>Javawaker на GitHub<svg class="ic"><use href="#out"/></svg></a></div>
 </section>
 </main>

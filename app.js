@@ -517,7 +517,6 @@ modal.addEventListener('keydown',e=>{if(!torusView?.visible()&&e.target.tagName!
 $('.close').onclick=closeCase;
 window.addEventListener('popstate',route);route();
 
-$('.object').onclick=e=>viewImages(e.currentTarget);
 modal.addEventListener('click',e=>{
  const button=e.target.closest('.open-photo,.schematic');
  if(button)viewImages(button,active,slide);
@@ -529,17 +528,15 @@ function viewImages(trigger,p,start=0){
  const viewer=$('#viewer-template').content.firstElementChild.cloneNode(true);
  const find=selector=>viewer.querySelector(selector);
  const stage=find('.v-stage'),frame=find('.v-frame'),label=find('.v-caption');
- const fromProject=modal.open,projectScroll=modal.scrollTop;
- const first=p?.video?1:0;
- const frames=p?.gallery?.slice(first)??(p
-  ?[[null,'Схема системы управления заказами']]
-  :[['knot',$('.object img').alt]]);
+ const projectScroll=modal.scrollTop;
+ const first=p.video?1:0;
+ const frames=p.gallery?.slice(first)??[[null,'Схема системы управления заказами']];
  let index=Math.max(0,start-first),scale=1,x=0,y=0,ratio=1;
  const pointers=new Map();
  let origin=null,moved=false;
  const clamp=(v,bound)=>Math.max(-bound,Math.min(bound,v));
  const scaleLabel=find('.v-scale');
- find('.v-title').textContent=p?.name||'Узел-трилистник';
+ find('.v-title').textContent=p.name;
  const prev=find('.v-prev'),next=find('.v-next');
  prev.hidden=next.hidden=frames.length<2;
  const count=find('.v-count');
@@ -570,7 +567,7 @@ function viewImages(trigger,p,start=0){
   count.textContent=(index+1)+' / '+frames.length;
   label.textContent=caption;
   pointers.clear();origin=null;scale=1;x=y=0;
-  frame.classList.toggle('v-art',!file||file==='knot');
+  frame.classList.toggle('v-art',!file);
   frame.hidden=false;
   if(!file){
    frame.innerHTML=diagram();ratio=640/390;position();
@@ -585,7 +582,7 @@ function viewImages(trigger,p,start=0){
    };
    img.onerror=()=>{if(img===frame.firstChild)label.textContent='Не удалось загрузить изображение.'};
    frame.replaceChildren(img);
-   img.src=file==='knot'?$('.object img').src:imgUrl(file);
+   img.src=imgUrl(file);
   }
   position();
  }
@@ -593,13 +590,13 @@ function viewImages(trigger,p,start=0){
  viewer.addEventListener('close',()=>{
   watcher.disconnect();
   viewer.remove();
-  if(fromProject&&(!modal.open||active!==p))return;
-  if(fromProject&&p.gallery&&slide!==index+first){
+  if(!modal.open||active!==p)return;
+  if(p.gallery&&slide!==index+first){
    slide=index+first;gallery();
   }
   const back=trigger.isConnected?trigger:$('.open-photo');
   back?.focus({preventScroll:true});
-  if(fromProject)modal.scrollTop=projectScroll;
+  modal.scrollTop=projectScroll;
  },{once:true});
  find('.v-close').onclick=()=>viewer.close();
  prev.onclick=()=>display(-1);next.onclick=()=>display(1);
@@ -658,10 +655,3 @@ function viewImages(trigger,p,start=0){
  document.body.append(viewer);
  viewer.showModal();display();watcher.observe(stage);
 }
-
-if(matchMedia('(pointer:fine) and (prefers-reduced-motion:no-preference)').matches){
- const area=$('.visual'),obj=$('.object');
- area.onpointermove=e=>{const b=area.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;obj.style.transform='perspective(900px) rotateY('+x*14+'deg) rotateX('+(-y*10)+'deg) rotateZ('+x*6+'deg) translate('+x*12+'px,'+y*12+'px)'};
- area.onpointerleave=()=>obj.style.transform='';
-}
-

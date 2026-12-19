@@ -26,7 +26,7 @@ h1 em{font:var(--serif);font-size:1.01em;line-height:1;letter-spacing:-.071em;ma
 .bio p{font-size:clamp(17px,1.4vw,21px);line-height:1.45;max-width:24em;letter-spacing:-.022em;text-wrap:pretty}
 .action{display:inline-flex;gap:21px;padding:15px 23px;font-weight:540;border-radius:8px;background:var(--ink);color:var(--paper);margin-top:27px;transition:background .16s}
 .visual{position:relative;display:grid;place-items:center}
-.object{width:105%;transition:transform .65s cubic-bezier(.15,.63,.1,1)}
+.object{width:105%;position:relative}
 .object img{display:block;width:100%;height:auto}
 .selected,.archive,#about,footer{border-top:1px solid var(--hair)}
 .selected,.archive,#about{padding:52px 0 90px}
@@ -256,7 +256,7 @@ article h3+p,article p+p{margin-top:14px}
 @media(max-width:365px){.torus-switch button{font-size:13px;gap:5px}.path-switch button{font-size:12px}}
 
 /* Просмотр снимков */
-.visual .object,.open-photo,.schematic{cursor:zoom-in;pointer-events:auto}
+.open-photo,.schematic{cursor:zoom-in;pointer-events:auto}
 .open-photo{position:absolute;inset:0;width:100%;height:100%}
 .schematic{width:100%}
 .open-photo:focus-visible{outline-offset:-4px}
@@ -301,3 +301,40 @@ html:has(#viewer[open]){scrollbar-gutter:auto}
  .thumbs.torus{gap:5px;padding-inline:4px}
  .thumbs.torus button{flex-basis:calc((100% - 25px)/6);min-height:40px}
 }
+
+/* Скульптура и рассеянная тень. В покое меняются только слои композитора. */
+.visual{isolation:isolate}
+.visual::before{
+ content:"";position:absolute;pointer-events:none;z-index:-1;
+ width:75%;height:10%;top:99%;left:14%;
+ background:radial-gradient(ellipse 39% 47% at 60% 48%,rgba(68,40,22,.23),rgba(83,48,31,.085) 43%,transparent 100%),
+            radial-gradient(ellipse 40% 47% at 41% 51%,rgba(60,47,38,.09),transparent 100%);
+}
+.visual .object{pointer-events:auto;user-select:none;-webkit-user-select:none}
+.object img,.object canvas{pointer-events:none}
+.object.interactive{cursor:grab;touch-action:none;-webkit-touch-callout:none}
+.object.interactive img{visibility:hidden}
+.object canvas{display:none;position:absolute;inset:0;width:100%;height:100%}
+.object.interactive canvas{display:block}
+.object.dragging{cursor:grabbing}
+@keyframes knot-hover{
+ from{transform:translateY(-1.6%) rotate(-1.4deg)}
+ to{transform:translateY(.9%) rotate(1.3deg)}
+}
+@keyframes knot-shade{
+ from{transform:scaleX(1.06) scaleY(1.13);opacity:.64}
+ to{transform:scaleX(.93) scaleY(.86);opacity:.92}
+}
+@media (prefers-reduced-motion:no-preference){
+ .object canvas,.object img{animation:knot-hover 3.65s ease-in-out infinite alternate}
+ .visual::before{animation:knot-shade 3.65s ease-in-out infinite alternate}
+ .object.interactive img{animation:none}
+ .still .object canvas,.still .object img,.still::before{animation-play-state:paused}
+}
+@media (max-width:730px){
+ .visual{width:40%}
+ .visual::before{height:8%;top:98%}
+}
+@media (max-width:400px){.visual{width:43%}}
+@media (max-width:365px){.visual{width:41%}}
+@media (max-width:333px){.visual{width:37.5%;top:90px}}
